@@ -1,0 +1,45 @@
+cmake_minimum_required(VERSION 3.20)
+
+# You can set the name of your project here
+project(SnakeIterface)
+add_executable(${PROJECT_NAME})
+
+# Choose your C++ version
+target_compile_features(${PROJECT_NAME} PRIVATE cxx_std_17)
+
+# Prevents compiler-specific extensions to C++ because they might allow code to compile on your machine but not on other people's machine
+set_target_properties(${PROJECT_NAME} PROPERTIES
+    CXX_EXTENSIONS OFF)
+
+# Add all the source files
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS src/*)
+target_sources(${PROJECT_NAME} PRIVATE ${SOURCES})
+target_include_directories(${PROJECT_NAME} PRIVATE src lib)
+
+
+include(FetchContent)
+
+# Défini ou récupérer la librairie terminal_ctrl (commit fixé pour avoir la même version)
+FetchContent_Declare(
+    terminal_ctrl
+    GIT_REPOSITORY https://github.com/dsmtE/terminal_ctrl
+    GIT_TAG a911d289c86f812f02de5e16b4d39992b1d117cd
+)
+
+# Clone terminal_ctrl puis ajoute son CMakeLists.txt au projet
+FetchContent_MakeAvailable(terminal_ctrl)
+
+
+FetchContent_Declare(
+    raylib
+    GIT_REPOSITORY https://github.com/raysan5/raylib.git
+    GIT_TAG 5.5
+)
+
+FetchContent_MakeAvailable(raylib)
+
+target_link_libraries(${PROJECT_NAME} PRIVATE raylib)
+# terminal_ctrl
+target_link_libraries(SnakeIterface PRIVATE terminal_ctrl)
+
+
