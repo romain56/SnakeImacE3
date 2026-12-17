@@ -16,39 +16,6 @@ struct vec2{
     int y;
 };
 
-vec2 bfs( vec2 ghost, vec2 apple, std :: vector< std :: vector<int> > lvl , int nbRectW , int nbRectH){
-    std::vector<std::vector<bool>> visited;
-    for (int i = 0; i < nbRectW; ++i){
-        visited.push_back({});
-        for (int j = 0; j < nbRectH; ++j){
-            if (lvl[i][j] == 0){
-                visited[i].push_back(true); // mur
-            }
-            else{
-                visited[i].push_back(false);
-            }
-        }
-    }
-    std::vector<std::vector<vec2>> parent;
-    for (int i = 0; i < nbRectW; ++i){
-        parent.push_back({});
-        for (int j = 0; j < nbRectH; ++j){
-            parent[i].push_back({-1, -1});
-        }
-    }
-    std::vector<vec2> queue;
-    queue.push_back(ghost);
-
-    while(queue.size()>0){
-        vec2 current = queue[0];
-        queue.erase(queue.begin()); // retire le premier élément de la queue
-        
-    }
-    visited[ghost.x][ghost.y] = true;
-    return ghost; // pas de chemin trouvé, retourne la position actuelle du fantôme
-   
-}
-
 bool isCollide( vec2 c1, vec2 c2){
     return c1.x == c2.x && c1.y == c2.y;
 }
@@ -88,6 +55,64 @@ void drawLvl( std :: vector< std :: vector<int> > lvl , int RectW , int RectH){
         }
     }
 }
+
+
+vec2 bfs( vec2 ghost, vec2 snake, std :: vector< std :: vector<int> > lvl , int nbRectW , int nbRectH){
+    std::vector<std::vector<bool>> visited;
+    for (int i = 0; i < nbRectW; ++i){
+        visited.push_back({});
+        for (int j = 0; j < nbRectH; ++j){
+            if (lvl[i][j] == 0){
+                visited[i].push_back(true); // mur
+            }
+            else{
+                visited[i].push_back(false);
+            }
+        }
+    }
+    std::vector<std::vector<vec2>> parent;
+    for (int i = 0; i < nbRectW; ++i){
+        parent.push_back({});
+        for (int j = 0; j < nbRectH; ++j){
+            parent[i].push_back({-1, -1});
+        }
+    }
+    std::vector<vec2> queue;
+   
+    queue.push_back(ghost);
+    visited[ghost.x][ghost.y] = true;
+    bool trouver{false};
+    while( queue.size()>0 ){
+        vec2 head = queue[0];
+        queue.erase(queue.begin());
+        vec2 current = head;
+        for(int i=-1; i<=1; i++ ){
+            for(int j=-1; j<=1; j++ ){
+                current.x = head.x + i;
+                current.y = head.y + j;
+                if ( isIndoor( current ,nbRectW, nbRectH) ){
+                    
+                    if (!visited[current.x][current.y]){
+                        visited[current.x][current.y] = true;
+                        parent[current.x][current.y] = head;
+                        if ( isCollide( current, snake )){
+                            trouver = true;
+                            while ( !isCollide( parent[current.x][current.y] , ghost))
+                            {
+                                current = parent[current.x][current.y];
+                            }
+                            
+                            return current;
+                        }
+                        queue.push_back(current);
+                        }
+                    }
+                }
+            }
+        }
+    return ghost; // pas de chemin trouvé, retourne la position actuelle du fantôme  
+}
+
 
 int main()
 {
@@ -171,13 +196,13 @@ int main()
     int score {0};
     int currentLvl {0};
     float speed {0.1f};
-    int appleCount {0};
     vec2 previousSnake {snake};
 
-    vec2 ghost{0,0};
+    vec2 ghost{9,9};
 
     float time {0.0f};
     bool running {true};
+    float timeGhost {0.0f};
     SetTargetFPS(20);
     
     //boucle de jeu
@@ -209,8 +234,16 @@ int main()
             else if (curentDir == LEFT)
                 snake.x -= 1;
             time = 0.0f;
+            
         }
-        
+        if ( timeGhost >= 2.0f){
+            ghost = bfs(ghost, snake, font, nbRectW, nbRectH);
+            timeGhost = 0.0f;
+        }
+        else{
+            timeGhost += speed;
+        }
+
         if(!snakeBody.empty() && (previousSnake.x != snake.x || previousSnake.y != snake.y)){
             for (std::size_t i = snakeBody.size(); i > 1; --i){
                 snakeBody[i - 1] = snakeBody[i - 2];
@@ -219,12 +252,16 @@ int main()
             snakeBody[0] = previousSnake;
         }
 
-
-       
-
         draw(snake, RectW, RectH, GREEN);
         drawList(snakeBody, RectW, RectH, GREEN);
 
+        if (isCollide(ghost, snake)){
+            std::cout << "le fantôme a attrapé le serpent ! Game Over." << std::endl;
+            draw(snake, RectW, RectH, GRAY);
+            running = false;
+        }
+
+        draw(ghost, RectW, RectH, YELLOW);
         if (isCollide( snake , currentApple )){
             
             score++;
