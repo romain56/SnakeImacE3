@@ -7,6 +7,7 @@ enum Dir{
     RIGHT,LEFT,BOT,TOP
 };
 
+//structure de donnees du serpent  
 class Snake{
     Position head{1, 2};
     Dir direction{BOT};

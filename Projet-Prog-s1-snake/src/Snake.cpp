@@ -1,6 +1,8 @@
 #include "Snake.hpp"
 #include <cstddef>
 
+
+
 Position Snake::getHead(){
     return head;
 }
@@ -36,6 +38,7 @@ void Snake::move(){
     }
 }
 
+//actualise la position du corps et le fait avancer
 void Snake::advanceBody(Position previousHead){
     for (std::size_t i = body.size(); i > 1; --i){
         body[i - 1] = body[i - 2];
@@ -50,7 +53,7 @@ void Snake::grow(Position segment){
 }
 
 void Snake::addScore(){
-    ++score;
+    score++;
 }
 
 void Snake::reset(Position start, Dir startDirection){

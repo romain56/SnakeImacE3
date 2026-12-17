@@ -10,6 +10,8 @@
 #include "Position.hpp"
 #include "Snake.hpp"
 
+
+//class board pour représenter la grille
 class Board{
     int width;
     int height;
@@ -22,6 +24,7 @@ public:
         : width(width),
           height(height)
     {
+        //ajout de quel niveau choisir pour commencer
         currentLvl = choice;
         allWalls.push_back({});
         allWalls.push_back({});
@@ -31,10 +34,14 @@ public:
         allLvl.push_back({});
 
         for (int y = 0; y < height; ++y){
+
+            //création des 3 niveaux
             std::vector<int> firstRow;
             std::vector<int> secondRow;
             std::vector<int> thirdRow;
             for (int x = 0; x < width; ++x){
+
+                //ajoute en fonctiondu niveau des murs. plus le niveau est dur plus il y a des murs 
                 if (x == 0 || x == width - 1 || y == 0 || y == height - 1){
                     allWalls[0].push_back({x, y});
                     allWalls[1].push_back({x, y});
@@ -84,6 +91,7 @@ public:
         }
     }
 
+    //getter et setter
     int getWidth() { return width; }
     int getHeight() { return height; }
     std::size_t getCurrentLevelNumber() { return currentLvl + 1; }
@@ -99,6 +107,8 @@ public:
         return allLvl[currentLvl];
     }
 
+
+    //avance le niveau en parallèle de verifier si il faut l'avancé pour aller plus vite
     bool advanceLevel(){
         if (!hasNextLevel()){
             return false;
@@ -107,6 +117,7 @@ public:
         return true;
     }
 
+    //retourne si une position est celle d'un mur
     bool isWall(Position position){
         if (position.x < 0 || position.x >= width ||
             position.y < 0 || position.y >= height){
@@ -134,10 +145,7 @@ bool isCollideList(Position c, std :: vector<Position> ListBlock){
     return false;
 }
 
-bool isIndoor(Position c , int nbRectW , int nbRectH){
-    return c.x < nbRectW - 1 && c.x > 0 && c.y < nbRectH - 1 && c.y > 0;
-}
-
+//affiche dans l'interface Raylib
 void draw(Position p , int RectW, int RectH, Color color){
     DrawRectangle( RectW * int(p.x) ,  RectH * int(p.y) , RectW, RectH, color);
 }
@@ -148,7 +156,7 @@ void drawList( std :: vector<Position> ListP , int RectW , int RectH , Color col
     }
 }
 
-
+//fonction pour la génération de mur aléatoire
 bool existPath(Position c1, Position c2, Board& board){
     std::vector<std::vector<bool>> visited(
         board.getHeight(), std::vector<bool>(board.getWidth(), false)
@@ -183,11 +191,18 @@ bool existPath(Position c1, Position c2, Board& board){
     }
     return false;
 }
+
+//generateur aleatoire de mur a finir
 Position wallGenerator( int nbRectW, int nbRectH, Position snake, Position apple){
     return snake;
 }
 
+
+//parcours le premier chemin le plus rapide entre le ghost et le snake
 Position bfs(Position ghost, Position snake, Board& board){
+    //le code a été réaliser par mes soins sans observer un code plus optimal en ligne il n'est peut etre pas parfait.
+
+    //créer la liste de booleen en une ligne de Width et height en taille tous faux car non visité au départ
     std::vector<std::vector<bool>> visited(
         board.getHeight(), std::vector<bool>(board.getWidth(), false)
     );
@@ -196,22 +211,30 @@ Position bfs(Position ghost, Position snake, Board& board){
             visited[y][x] = board.isWall({x, y});
         }
     }
+    //créer la liste de parents en une ligne de Width et height non visité au depart
     std::vector<std::vector<Position>> parent(
         board.getHeight(), std::vector<Position>(board.getWidth(), {-1, -1})
     );
     std::vector<Position> queue;
    
+    //ajoute le premier element de queue le fantome (le depart de la recherche)
     queue.push_back(ghost);
     visited[ghost.y][ghost.x] = true;
+
+    //va chercher jusqu'a avoir visiter chaque case 
     while( queue.size()>0 ){
         Position head = queue[0];
         queue.erase(queue.begin());
         Position current = head;
+
+        //regarde autour de chaque point si le serpent s'y trouve sinon faire pareil avec ses voisins bon deja visité
         for(int i=-1; i<=1; i++ ){
             for(int j=-1; j<=1; j++ ){
                 current.x = head.x + i;
                 current.y = head.y + j;
                 if (!board.isWall(current)){
+
+                    //s'il n'est pas un mur et n'est pas vivisté alors on peut regarder si c'est le serpent(on a finit) ou sinon l'ajouter au élément a visisté
                     if (!visited[current.y][current.x]){
                         visited[current.y][current.x] = true;
                         parent[current.y][current.x] = head;
@@ -235,6 +258,8 @@ Position bfs(Position ghost, Position snake, Board& board){
 Position spawnFood(int nbRectW, int nbRectH, std::vector<Position> walls, Position snake,
                    std::vector<Position> snakeBody, std::vector<Position> foods) {
     Position food;
+
+    //replace la nourriture tant qu'elle ne gene pas
     do {
         food.x = rand() % (nbRectW - 6) + 3;
         food.y = rand() % (nbRectH - 6) + 3;
@@ -243,9 +268,11 @@ Position spawnFood(int nbRectW, int nbRectH, std::vector<Position> walls, Positi
     return food;
 }
 
+//remet la liste de nourrture a O et les replaces chacun
 void resetFoodList(std::vector<Position>& foods, int foodCount, int nbRectW, int nbRectH,
                    std::vector<Position> walls, Position snake, std::vector<Position> snakeBody) {
     foods.clear();
+    //remet la liste de nourrture a O
     for (int i = 0; i < foodCount; ++i){
         foods.push_back(spawnFood(nbRectW, nbRectH, walls, snake, snakeBody, foods));
     }
@@ -265,6 +292,7 @@ int main()
     std :: cout<< "Bienvenue dans le jeu du Snake"<<std ::endl;
     
     
+    // demande a l'utilisateur jusqu'a ce qu'il entre une donnée valide(un chiffre entre 1 et 3)
     int choice{};
     bool validChoice {false};
     while (!validChoice){
@@ -309,7 +337,7 @@ int main()
     int RectW {width / nbRectW}; 
     int RectH {height / nbRectH};
 
-
+    // demande a l'utilisateur jusqu'a ce qu'il entre une donnée valide(un chiffre entre 1 et 3)
     validChoice = false;
     while (!validChoice){
         std::cout<< "quel niveau pour commencer ?"<<std::endl;
@@ -329,6 +357,8 @@ int main()
     std :: cout << "vous avez choisis le niveau : " << choice<<std :: endl;
     Board board{nbRectW, nbRectH , choice-1};
     std::vector<Position> foods;
+
+    //replace pour la premiere fois les pommes
     resetFoodList(foods, foodCount, nbRectW, nbRectH, board.getCurrentWalls(),
                   snake.getHead(), snake.getBody());
     float speed {0.1f};
@@ -348,6 +378,8 @@ int main()
         ClearBackground(RAYWHITE);
         drawList(foods, RectW, RectH, RED);
 
+
+        //change de direction le serpent
         time += speed;
         if (IsKeyPressed(KEY_LEFT) && snake.getDirection() != RIGHT)
             snake.setDirection(LEFT);
@@ -358,6 +390,8 @@ int main()
         else if (IsKeyPressed(KEY_DOWN) && snake.getDirection() != TOP)
             snake.setDirection(BOT);
 
+
+        //actualise les positions a un temps données
         previousSnake = snake.getHead();
         if (time >= 1.0f){
             snake.move();
@@ -371,6 +405,7 @@ int main()
             timeGhost += speed;
         }
 
+        //actualise les positions du corps
         Position snakeHead = snake.getHead();
         if(!snake.getBody().empty() && (previousSnake.x != snakeHead.x || previousSnake.y != snakeHead.y)){
             std::cout << "coordonnées du corps x :"<< previousSnake.x << " coordonnées du corps y :"<< previousSnake.y <<std::endl;
@@ -385,6 +420,8 @@ int main()
             running = false;
         }
 
+
+        //verifie les collisions entre chaque nourriture
         draw(ghost, RectW, RectH, YELLOW);
         std::size_t eatenFoodIndex = 0;
         bool ateFood = false;
@@ -396,6 +433,8 @@ int main()
             }
         }
 
+
+        //actualise le corps, le niveau et le score si le snake a manger la pomme
         if (ateFood){
             snake.addScore();
             std::cout<< "Nourriture collectée"<<std::endl;
@@ -418,6 +457,8 @@ int main()
             }
         }
 
+
+        //gere les collisions avec les murs 
         snakeHead = snake.getHead();
         if(board.isWall(snakeHead)){
             std::cout<< "collision avec le mur"<<std::endl;
@@ -425,6 +466,7 @@ int main()
         }
         drawList(board.getCurrentWalls(), RectW, RectH, BLACK);
         
+        //gere les collisions avec le corps du seerpent
         for (Position b : snake.getBody()){
             if (isCollide(snakeHead,b)){
                 std::cout<< "collision avec le corps"<<std::endl;
