@@ -12,12 +12,12 @@ enum Dir{
 };
 
 struct vec2{
-    float x;
-    float y;
+    int x;
+    int y;
 };
 
 bool isCollide( vec2 c1, vec2 c2){
-    return int(c1.x) == int(c2.x) && int(c1.y) == int(c2.y);
+    return c1.x == c2.x && c1.y == c2.y;
 }
 
 bool isCollideList( vec2 c, std :: vector< vec2 > ListBlock){
@@ -59,10 +59,10 @@ void drawLvl( std :: vector< std :: vector<int> > lvl , int RectW , int RectH){
 int main()
 {
 
-    vec2 snake {1.0f,2.0f};
+    vec2 snake {1,2};
     std :: vector< vec2 > snakeBody {};
     
-    vec2 currentApple {1.0f,5.0f};
+    vec2 currentApple {1,5};
     std::cout<< " coordonnées pomme x:"<< currentApple.x << " coordonnées pomme y :"<< currentApple.y <<std ::endl;
     Dir curentDir = BOT;
 
@@ -127,8 +127,8 @@ int main()
 
     all_walls.push_back({});
     std :: vector<std::vector<int>> lvl2 {font};
-     for (float i = 0; i < nbRectH; ++i){
-        for (float j = 0; j < nbRectW; ++j){
+     for (int i = 0; i < nbRectH; ++i){
+        for (int j = 0; j < nbRectW; ++j){
             if (i == 5 && j > nbRectW/2 && j < nbRectW/2 +6){
                 all_walls[1].push_back({i, j}); // ajout du mur à la liste des murs.
             }
@@ -139,8 +139,9 @@ int main()
     int currentLvl {0};
     float speed {0.1f};
     
+    float time {0.0f};
     bool running {true};
-    SetTargetFPS(10);
+    SetTargetFPS(20);
     
     //boucle de jeu
     while( !WindowShouldClose() && running && isIndoor(snake , nbRectW, nbRectH ) ){
@@ -150,8 +151,7 @@ int main()
         drawLvl(font, RectW, RectH);
         draw(currentApple, RectW, RectH, RED);
 
-        vec2 previousSnake = snake;
-        
+        time += speed;
         if (IsKeyPressed(KEY_LEFT) && curentDir != RIGHT)
             curentDir = LEFT;
         else if (IsKeyPressed(KEY_RIGHT) && curentDir != LEFT)
@@ -160,37 +160,30 @@ int main()
             curentDir = TOP;
         else if (IsKeyPressed(KEY_DOWN) && curentDir != TOP)
             curentDir = BOT;
-            
-        if (curentDir == BOT)
-            snake.y += speed;
-        else if (curentDir == TOP)
-            snake.y -= speed;
-        else if (curentDir == RIGHT)
-            snake.x += speed;
-        else if (curentDir == LEFT)
-            snake.x -= speed;
 
-        std::cout<< " coordonnées previous x :"<< previousSnake.x << " coordonnées previous y :"<< previousSnake.y <<std ::endl;
+        vec2 previousSnake = snake;
+        if (time >= 1.0f){
+            if (curentDir == BOT)
+                snake.y += 1;
+            else if (curentDir == TOP)
+                snake.y -= 1;
+            else if (curentDir == RIGHT)
+                snake.x += 1;
+            else if (curentDir == LEFT)
+                snake.x -= 1;
+            time = 0.0f;
+        }
         
-        if (!snakeBody.empty() && abs(previousSnake.x - int(previousSnake.x)) < 0.1f && abs(previousSnake.y - int(previousSnake.y)) < 0.1f){
+        if(!snakeBody.empty() && (previousSnake.x != snake.x || previousSnake.y != snake.y)){
             for (std::size_t i = snakeBody.size(); i > 1; --i){
                 snakeBody[i - 1] = snakeBody[i - 2];
             }
-            if (curentDir == BOT) {
-                snakeBody[0] = {previousSnake.x, previousSnake.y-1};
-            } 
-            else if (curentDir == TOP) {
-                snakeBody[0] = {previousSnake.x, previousSnake.y+1};
-            }
-            else if (curentDir == RIGHT) {
-                snakeBody[0] = {previousSnake.x+1, previousSnake.y};
-            }   
-            else {
-                snakeBody[0] = {previousSnake.x-1, previousSnake.y};
-            }
-            std::cout<< " coordonnées body x :"<< int(snakeBody[0].x) << " coordonnées body y :"<< int(snakeBody[0].y)<<std ::endl;
-        } 
+            std::cout << "coordonnées du corps x :"<< previousSnake.x << " coordonnées du corps y :"<< previousSnake.y <<std::endl;
+            snakeBody[0] = previousSnake;
+        }
 
+
+       
 
         draw(snake, RectW, RectH, GREEN);
         drawList(snakeBody, RectW, RectH, GREEN);
@@ -213,13 +206,14 @@ int main()
                 currentLvl++;
                 std::cout << "Niveau suivant ! Niveau actuel : " << currentLvl + 1 << std::endl;
                 snakeBody = {};
-                snake = {1.0f, 5.0f}; // reset de la snake position
+                snake = {1, 5}; // reset de la snake position
                 draw(snake, RectW, RectH, GREEN);
                 drawList(all_walls[currentLvl], RectW, RectH, GRAY);
                 draw(currentApple, RectW, RectH, RED);
                 std::this_thread::sleep_for(std::chrono::milliseconds(1500));  
             }
             else {
+                std::cout << "Pomme collectée !"<< previousSnake.x << ", " << previousSnake.y << std::endl;
                 snakeBody.push_back(previousSnake);
             }
         }
@@ -228,7 +222,6 @@ int main()
             if (isCollide(snake, wall)){
                 std::cout<< "collision avec le mur"<<std::endl;
                 draw(snake, RectW, RectH, GRAY);
-                std::this_thread::sleep_for(std::chrono::milliseconds(1500)); 
                 running = false;
             }
         }
@@ -237,16 +230,16 @@ int main()
         for (vec2 b : snakeBody){
             if (isCollide(snake,b)){
                 std::cout<< "collision avec le corps"<<std::endl;
+                std::cout<< " coordonnées x :"<< snake.x << " coordonnées y :"<< snake.y <<std ::endl;
                 std::cout<< "coordonnées du corps x :"<< b.x << " coordonnées du corps y :"<< b.y <<std ::endl;
                 draw(snake, RectW, RectH, GRAY);
-                std::this_thread::sleep_for(std::chrono::milliseconds(10000));
                 running = false;
             }
         }
 
        
        
-        std::cout<< " coordonnées x :"<< snake.x << " coordonnées y :"<< snake.y <<std ::endl;
+        //std::cout<< " coordonnées x :"<< snake.x << " coordonnées y :"<< snake.y <<std ::endl;
         
         //simule un tour avec une pause
         EndDrawing();
