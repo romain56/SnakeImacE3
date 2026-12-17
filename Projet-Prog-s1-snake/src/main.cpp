@@ -1,4 +1,5 @@
 #include <iostream>
+#include <limits>
 #include <vector>
 #include <random>
 #include <optional>
@@ -6,20 +7,13 @@
 #include <chrono>
 #include <thread>
 #include <raylib.h>
-
-enum Dir{
-    RIGHT,LEFT,BOT,TOP
-};
-
-struct vec2{
-    int x;
-    int y;
-};
+#include "Position.hpp"
+#include "Snake.hpp"
 
 class Board{
     int width;
     int height;
-    std::vector<std::vector<vec2>> allWalls;
+    std::vector<std::vector<Position>> allWalls;
     std::vector<std::vector<std::vector<int>>> allLvl;
     std::size_t currentLvl;
 
@@ -97,7 +91,7 @@ public:
     bool hasNextLevel() { return currentLvl + 1 < allLvl.size(); }
     void setCurrentLevelNumber(int i) { currentLvl = i; }
 
-    const std::vector<vec2>& getCurrentWalls() {
+    const std::vector<Position>& getCurrentWalls() {
         return allWalls[currentLvl];
     }
 
@@ -113,12 +107,12 @@ public:
         return true;
     }
 
-    bool isWall(vec2 position){
+    bool isWall(Position position){
         if (position.x < 0 || position.x >= width ||
             position.y < 0 || position.y >= height){
             return true;
         }
-        for (vec2 wall : allWalls[currentLvl]){
+        for (Position wall : allWalls[currentLvl]){
             if (position.x == wall.x && position.y == wall.y){
                 return true;
             }
@@ -127,67 +121,12 @@ public:
     }
 };
 
-class Snake{
-    vec2 head{1, 2};
-    Dir direction{BOT};
-    std::vector<vec2> body;
-    int score{0};
-
-public:
-    vec2 getHead() { return head; }
-    Dir getDirection() { return direction; }
-    const std::vector<vec2>& getBody() { return body; }
-    int getScore() { return score; }
-
-    void setDirection(Dir newDirection){
-        direction = newDirection;
-    }
-
-    void move(){
-        if (direction == BOT){
-            head.y++;
-        }
-        else if (direction == TOP){
-            head.y--;
-        }
-        else if (direction == RIGHT){
-            head.x++;
-        }
-        else if (direction == LEFT){
-            head.x--;
-        }
-    }
-
-    void advanceBody(vec2 previousHead){
-        for (std::size_t i = body.size(); i > 1; --i){
-            body[i - 1] = body[i - 2];
-        }
-        if (!body.empty()){
-            body[0] = previousHead;
-        }
-    }
-
-    void grow(vec2 segment){
-        body.push_back(segment);
-    }
-
-    void addScore(){
-        ++score;
-    }
-
-    void reset(vec2 start = {1, 2}, Dir startDirection = BOT){
-        head = start;
-        body.clear();
-        direction = startDirection;
-    }
-};
-
-bool isCollide( vec2 c1, vec2 c2){
+bool isCollide(Position c1, Position c2){
     return c1.x == c2.x && c1.y == c2.y;
 }
 
-bool isCollideList( vec2 c, std :: vector< vec2 > ListBlock){
-    for( vec2 b : ListBlock ){
+bool isCollideList(Position c, std :: vector<Position> ListBlock){
+    for(Position b : ListBlock ){
         if (isCollide(c,b)){
             return true;
         }
@@ -195,22 +134,22 @@ bool isCollideList( vec2 c, std :: vector< vec2 > ListBlock){
     return false;
 }
 
-bool isIndoor( vec2 c , int nbRectW , int nbRectH){
+bool isIndoor(Position c , int nbRectW , int nbRectH){
     return c.x < nbRectW - 1 && c.x > 0 && c.y < nbRectH - 1 && c.y > 0;
 }
 
-void draw(vec2 p , int RectW, int RectH, Color color){
+void draw(Position p , int RectW, int RectH, Color color){
     DrawRectangle( RectW * int(p.x) ,  RectH * int(p.y) , RectW, RectH, color);
 }
 
-void drawList( std :: vector< vec2 > ListP , int RectW , int RectH , Color color){
-    for( vec2 p : ListP ){
+void drawList( std :: vector<Position> ListP , int RectW , int RectH , Color color){
+    for(Position p : ListP ){
         DrawRectangle( RectW * int(p.x) ,  RectH * int(p.y) , RectW, RectH, color);
     }
 }
 
 
-bool existPath(vec2 c1, vec2 c2, Board& board){
+bool existPath(Position c1, Position c2, Board& board){
     std::vector<std::vector<bool>> visited(
         board.getHeight(), std::vector<bool>(board.getWidth(), false)
     );
@@ -220,12 +159,12 @@ bool existPath(vec2 c1, vec2 c2, Board& board){
         }
     }
 
-    std::vector<vec2> queue;
+    std::vector<Position> queue;
     queue.push_back(c1);
     while( queue.size()>0 ){
-        vec2 head = queue[0];
+        Position head = queue[0];
         queue.erase(queue.begin());
-        vec2 current = head;
+        Position current = head;
         for(int i=-1; i<=1; i++ ){
             for(int j=-1; j<=1; j++ ){
                 current.x = head.x + i;
@@ -244,11 +183,11 @@ bool existPath(vec2 c1, vec2 c2, Board& board){
     }
     return false;
 }
-vec2 wallGenerator( int nbRectW, int nbRectH, vec2 snake, vec2 apple){
+Position wallGenerator( int nbRectW, int nbRectH, Position snake, Position apple){
     return snake;
 }
 
-vec2 bfs(vec2 ghost, vec2 snake, Board& board){
+Position bfs(Position ghost, Position snake, Board& board){
     std::vector<std::vector<bool>> visited(
         board.getHeight(), std::vector<bool>(board.getWidth(), false)
     );
@@ -257,17 +196,17 @@ vec2 bfs(vec2 ghost, vec2 snake, Board& board){
             visited[y][x] = board.isWall({x, y});
         }
     }
-    std::vector<std::vector<vec2>> parent(
-        board.getHeight(), std::vector<vec2>(board.getWidth(), {-1, -1})
+    std::vector<std::vector<Position>> parent(
+        board.getHeight(), std::vector<Position>(board.getWidth(), {-1, -1})
     );
-    std::vector<vec2> queue;
+    std::vector<Position> queue;
    
     queue.push_back(ghost);
     visited[ghost.y][ghost.x] = true;
     while( queue.size()>0 ){
-        vec2 head = queue[0];
+        Position head = queue[0];
         queue.erase(queue.begin());
-        vec2 current = head;
+        Position current = head;
         for(int i=-1; i<=1; i++ ){
             for(int j=-1; j<=1; j++ ){
                 current.x = head.x + i;
@@ -293,9 +232,9 @@ vec2 bfs(vec2 ghost, vec2 snake, Board& board){
     return ghost; // pas de chemin trouvé, retourne la position actuelle du fantôme  
 }
 
-vec2 spawnFood(int nbRectW, int nbRectH, std::vector<vec2> walls, vec2 snake,
-               std::vector<vec2> snakeBody, std::vector<vec2> foods) {
-    vec2 food;
+Position spawnFood(int nbRectW, int nbRectH, std::vector<Position> walls, Position snake,
+                   std::vector<Position> snakeBody, std::vector<Position> foods) {
+    Position food;
     do {
         food.x = rand() % (nbRectW - 6) + 3;
         food.y = rand() % (nbRectH - 6) + 3;
@@ -304,8 +243,8 @@ vec2 spawnFood(int nbRectW, int nbRectH, std::vector<vec2> walls, vec2 snake,
     return food;
 }
 
-void resetFoodList(std::vector<vec2>& foods, int foodCount, int nbRectW, int nbRectH,
-                   std::vector<vec2> walls, vec2 snake, std::vector<vec2> snakeBody) {
+void resetFoodList(std::vector<Position>& foods, int foodCount, int nbRectW, int nbRectH,
+                   std::vector<Position> walls, Position snake, std::vector<Position> snakeBody) {
     foods.clear();
     for (int i = 0; i < foodCount; ++i){
         foods.push_back(spawnFood(nbRectW, nbRectH, walls, snake, snakeBody, foods));
@@ -324,13 +263,25 @@ int main()
     InitWindow(width, height, "Snake");
 
     std :: cout<< "Bienvenue dans le jeu du Snake"<<std ::endl;
-    std :: cout<< "Choisissez la taille du plateau :"<<std ::endl;
-    std :: cout<< "1. Petit (15x15)"<<std ::endl;
-    std :: cout<< "2. Moyen (20x20)"<<std ::endl;
-    std :: cout<< "3. Grand (30x20)"<<std ::endl;
     
-    int choice;
-    std::cin >> choice;
+    
+    int choice{};
+    bool validChoice {false};
+    while (!validChoice){
+        std :: cout<< "Choisissez la taille du plateau :"<<std ::endl;
+        std :: cout<< "1. Petit (15x15)"<<std ::endl;
+        std :: cout<< "2. Moyen (20x20)"<<std ::endl;
+        std :: cout<< "3. Grand (30x20)"<<std ::endl;
+        std::cin >> choice;
+        if (choice >= 1 && choice <= 3){
+            validChoice = true;
+        }
+        else{
+            std::cout << "Saisie invalide. Entrez un choix entre 1 et 3." << std::endl;
+        }
+        std::cin.clear(); //reset 
+        std::cin.ignore(std::numeric_limits<std::streamsize>::max(), '\n');
+    }
 
     
     int nbRectW { 0 };
@@ -354,27 +305,36 @@ int main()
         nbRectH = 20 ;
         foodCount = 3;
     }
-    else{
-        std::cout<< "Choix invalide, le jeu va se fermer."<<std::endl;
-        return 0;
-    }
 
     int RectW {width / nbRectW}; 
     int RectH {height / nbRectH};
-    std::cout<< "quel niveau pour commencer ?"<<std::endl;
-    std :: cout<< "1. facile "<<std ::endl;
-    std :: cout<< "2. Moyen "<<std ::endl;
-    std :: cout<< "3. difficile"<<std ::endl;
-    std::cin >> choice;
+
+
+    validChoice = false;
+    while (!validChoice){
+        std::cout<< "quel niveau pour commencer ?"<<std::endl;
+        std :: cout<< "1. facile "<<std ::endl;
+        std :: cout<< "2. Moyen "<<std ::endl;
+        std :: cout<< "3. difficile"<<std ::endl;
+        std::cin >> choice;
+        if ( choice >= 1 && choice <= 3){
+            validChoice = true;
+        }
+        else{
+            std::cout << "Saisie invalide. Entrez un niveau entre 1 et 3." << std::endl;
+        }
+        std::cin.clear(); //reset
+        std::cin.ignore(); // ignore the rest of the line
+    }
     std :: cout << "vous avez choisis le niveau : " << choice<<std :: endl;
     Board board{nbRectW, nbRectH , choice-1};
-    std::vector<vec2> foods;
+    std::vector<Position> foods;
     resetFoodList(foods, foodCount, nbRectW, nbRectH, board.getCurrentWalls(),
                   snake.getHead(), snake.getBody());
     float speed {0.1f};
-    vec2 previousSnake {snake.getHead()};
+    Position previousSnake {snake.getHead()};
 
-    vec2 ghost{9,9};
+    Position ghost{9,9};
 
     float time {0.0f};
     bool running {true};
@@ -411,7 +371,7 @@ int main()
             timeGhost += speed;
         }
 
-        vec2 snakeHead = snake.getHead();
+        Position snakeHead = snake.getHead();
         if(!snake.getBody().empty() && (previousSnake.x != snakeHead.x || previousSnake.y != snakeHead.y)){
             std::cout << "coordonnées du corps x :"<< previousSnake.x << " coordonnées du corps y :"<< previousSnake.y <<std::endl;
             snake.advanceBody(previousSnake);
@@ -465,7 +425,7 @@ int main()
         }
         drawList(board.getCurrentWalls(), RectW, RectH, BLACK);
         
-        for (vec2 b : snake.getBody()){
+        for (Position b : snake.getBody()){
             if (isCollide(snakeHead,b)){
                 std::cout<< "collision avec le corps"<<std::endl;
                 std::cout<< " coordonnées x :"<< snakeHead.x << " coordonnées y :"<< snakeHead.y <<std ::endl;
@@ -484,4 +444,5 @@ int main()
 
     //fermeture de la fenetre du jeu
     CloseWindow();
+    std::cout << "fin de partie, score final : " << snake.getScore() << std::endl;
 }
