@@ -16,6 +16,39 @@ struct vec2{
     int y;
 };
 
+vec2 bfs( vec2 ghost, vec2 apple, std :: vector< std :: vector<int> > lvl , int nbRectW , int nbRectH){
+    std::vector<std::vector<bool>> visited;
+    for (int i = 0; i < nbRectW; ++i){
+        visited.push_back({});
+        for (int j = 0; j < nbRectH; ++j){
+            if (lvl[i][j] == 0){
+                visited[i].push_back(true); // mur
+            }
+            else{
+                visited[i].push_back(false);
+            }
+        }
+    }
+    std::vector<std::vector<vec2>> parent;
+    for (int i = 0; i < nbRectW; ++i){
+        parent.push_back({});
+        for (int j = 0; j < nbRectH; ++j){
+            parent[i].push_back({-1, -1});
+        }
+    }
+    std::vector<vec2> queue;
+    queue.push_back(ghost);
+
+    while(queue.size()>0){
+        vec2 current = queue[0];
+        queue.erase(queue.begin()); // retire le premier élément de la queue
+        
+    }
+    visited[ghost.x][ghost.y] = true;
+    return ghost; // pas de chemin trouvé, retourne la position actuelle du fantôme
+   
+}
+
 bool isCollide( vec2 c1, vec2 c2){
     return c1.x == c2.x && c1.y == c2.y;
 }
