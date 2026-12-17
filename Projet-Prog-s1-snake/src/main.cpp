@@ -108,10 +108,10 @@ int main()
     int RectH {height / nbRectH};
 
 
-    std :: vector<std:: vector< vec2 >> all_walls;
+    std :: vector<std:: vector< vec2 >> allWalls;
     
     std :: vector<std::vector<int>> font ;
-    all_walls.push_back({});
+    allWalls.push_back({});
     for (int i = 0; i < nbRectH; ++i){
         std::vector<int> row;
         for (int j = 0; j < nbRectW; ++j){
@@ -125,12 +125,12 @@ int main()
         font.push_back(row);
     }
 
-    all_walls.push_back({});
+    allWalls.push_back({});
     std :: vector<std::vector<int>> lvl2 {font};
      for (int i = 0; i < nbRectH; ++i){
         for (int j = 0; j < nbRectW; ++j){
             if (i == 5 && j > nbRectW/2 && j < nbRectW/2 +6){
-                all_walls[1].push_back({i, j}); // ajout du mur à la liste des murs.
+                allWalls[1].push_back({i, j}); // ajout du mur à la liste des murs.
             }
         }
     }
@@ -138,7 +138,11 @@ int main()
     int score {0};
     int currentLvl {0};
     float speed {0.1f};
-    
+    int appleCount {0};
+    vec2 previousSnake {snake};
+
+    vec2 ghost{0,0};
+
     float time {0.0f};
     bool running {true};
     SetTargetFPS(20);
@@ -161,7 +165,7 @@ int main()
         else if (IsKeyPressed(KEY_DOWN) && curentDir != TOP)
             curentDir = BOT;
 
-        vec2 previousSnake = snake;
+        previousSnake = snake;
         if (time >= 1.0f){
             if (curentDir == BOT)
                 snake.y += 1;
@@ -195,20 +199,20 @@ int main()
             
             currentApple.x = rand() % (nbRectW - 6) + 3;
             currentApple.y = rand() % (nbRectH - 6) + 3;
-            while(isCollideList(currentApple, snakeBody) || isCollide(currentApple, snake) || isCollideList(currentApple, all_walls[currentLvl])){
+            while(isCollideList(currentApple, snakeBody) || isCollide(currentApple, snake) || isCollideList(currentApple, allWalls[currentLvl])){
                 currentApple.x = rand() % (nbRectW - 6) + 3;
                 currentApple.y = rand() % (nbRectH - 6) + 3;
             }
             std::cout<< " coordonnées pomme x:"<< currentApple.x << " coordonnées pomme y :"<< currentApple.y <<std ::endl;
             
 
-            if (score % 2 == 0 && currentLvl < all_walls.size() - 1) {
+            if (score % 2 == 0 && currentLvl < allWalls.size() - 1) {
                 currentLvl++;
                 std::cout << "Niveau suivant ! Niveau actuel : " << currentLvl + 1 << std::endl;
                 snakeBody = {};
                 snake = {1, 5}; // reset de la snake position
                 draw(snake, RectW, RectH, GREEN);
-                drawList(all_walls[currentLvl], RectW, RectH, GRAY);
+                drawList(allWalls[currentLvl], RectW, RectH, GRAY);
                 draw(currentApple, RectW, RectH, RED);
                 std::this_thread::sleep_for(std::chrono::milliseconds(1500));  
             }
@@ -218,14 +222,14 @@ int main()
             }
         }
 
-        for (vec2 wall : all_walls[currentLvl]){
+        for (vec2 wall : allWalls[currentLvl]){
             if (isCollide(snake, wall)){
                 std::cout<< "collision avec le mur"<<std::endl;
                 draw(snake, RectW, RectH, GRAY);
                 running = false;
             }
         }
-        drawList(all_walls[currentLvl], RectW, RectH, BLACK);
+        drawList(allWalls[currentLvl], RectW, RectH, BLACK);
         
         for (vec2 b : snakeBody){
             if (isCollide(snake,b)){
