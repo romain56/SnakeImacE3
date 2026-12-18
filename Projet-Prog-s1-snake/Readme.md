@@ -1,11 +1,16 @@
 # Snake
 
-jeu Snake en C++ avec une fenêtre graphique créée avec Raylib.
+Ce projet propose deux versions du jeu Snake en C++ : une version graphique avec Raylib et une version jouable dans le terminal.
 
+## Prérequis
+
+- CMake 3.20 ou une version plus récente
+- Un compilateur C++17
+- Une connexion internet lors de la première compilation pour télécharger Raylib et `terminal_ctrl`
 
 ## Compilation
 
-Depuis la racine du projet :
+Depuis la racine du projet, configure puis compile les deux versions :
 
 ```sh
 cmake -S . -B build
@@ -16,29 +21,45 @@ La première compilation peut prendre plus de temps, car les dépendances sont t
 
 ## Lancement
 
+Version graphique :
+
 ```sh
 ./build/SnakeIterface
 ```
 
-Le jeu demande dans le terminal de choisir la taille du plateau :
+Version terminal :
 
-1. Petit : 15 × 15
-2. Moyen : 20 × 20
-3. Grand : 30 × 20
+```sh
+./build/SnakeTerminal
+```
+
+Au lancement, choisis la taille du plateau, puis le niveau de difficulté.
 
 ## Commandes
 
-- Flèches du clavier : changer la direction du serpent
-- Bouton de fermeture de la fenêtre ou Échap : quitter
+- Version graphique : utilise les flèches pour diriger le serpent et ferme la fenêtre pour quitter.
+- Version terminal : utilise les flèches pour diriger le serpent et Échap pour quitter.
 
-## Règles
+## Règles et objets
 
-Ramasse les pommes pour augmenter le score. Après deux pommes, le jeu passe au niveau suivant, qui ajoute des obstacles. Toucher un mur ou son propre corps termine la partie.
+Ramasse les nourritures pour augmenter le score. Après deux nourritures, le jeu passe au niveau suivant, qui ajoute des obstacles. Le nombre de nourritures présentes dépend de la taille du plateau.
 
-## État du projet
+Un fantôme poursuit le serpent. Toucher ce fantôme, un mur ou son propre corps termine la partie, sauf pendant l'effet de l'objet fantôme.
 
-Le jeu est en cours de développement. Les règles, l’affichage et la gestion des niveaux peuvent évoluer.
+Deux objets peuvent apparaître pendant la partie :
 
-## probleme rencontrer :
+- Le freezeur bleu empêche temporairement le serpent de grandir.
+- L'objet fantôme violet permet à la tête de traverser les murs et le corps. En traversant une bordure, le serpent réapparaît de l'autre côté du plateau.
 
-quand j'ai coder les deplacement je me suis retrouvé a avoir des délais a chaque touche ne faisant d'actualisation que tous les 3 images par secondes. Pour eviter cela je suis passer a 60 fps et passer les positions en float. cependant cela entrainer des marges erreurs avec les collisions du corps.
+Le score final est affiché à la fin de la partie.
+
+## Organisation des fichiers
+
+- `src/main.cpp` : version graphique avec Raylib.
+- `src/main_terminal.cpp` : version terminal.
+- `src/Position.hpp` : structure des coordonnées sur la grille.
+- `src/Snake.hpp` et `src/Snake.cpp` : données et déplacements du serpent.
+
+## Problèmes rencontrés
+
+Pendant le développement, j'ai eu des délais dans les déplacements et des erreurs de collision lorsque j'ai essayé les positions en float. J'ai ensuite repris les déplacements case par case avec des coordonnées entières.
